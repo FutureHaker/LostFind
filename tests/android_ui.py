@@ -19,9 +19,13 @@ def screen():
 
 def wait_for(label=None, kind=None, index=0, swipe=False):
     until = time.monotonic() + 65
+    visible = []
     while time.monotonic() < until:
         try:
-            matches = [node for node in screen().iter("node")
+            nodes = list(screen().iter("node"))
+            visible = [node.get("text") or node.get("content-desc") for node in nodes
+                       if node.get("text") or node.get("content-desc")]
+            matches = [node for node in nodes
                        if (label is None or label == node.get("text") or
                            label in node.get("content-desc", "").split(", "))
                        and (kind is None or node.get("class") == kind)]
@@ -34,6 +38,10 @@ def wait_for(label=None, kind=None, index=0, swipe=False):
             adb("shell", "input", "swipe", str(width // 2), str(height * 3 // 4),
                 str(width // 2), str(height // 3), "300")
         time.sleep(1)
+    capture("son-ekran")
+    (destination / "android-crash.txt").write_bytes(adb("logcat", "-b", "crash", "-d"))
+    print("Visible labels:", visible)
+    print(adb("logcat", "-b", "crash", "-d").decode(errors="replace"))
     raise AssertionError(f"Missing Android view: {label!r} {kind!r}")
 
 
@@ -46,10 +54,13 @@ def capture(name):
     (destination / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+adb("shell", "wm", "size", "1080x2340")
+adb("shell", "wm", "density", "420")
+adb("logcat", "-b", "crash", "-c")
 adb("install", "-r", "apk/app-debug.apk")
 adb("shell", "input", "keyevent", "82")
-adb("shell", "am", "start", "-W", "-n", "com.lostfind.mobile/.MainActivity")
-wait_for("Giriş yap", "android.widget.Button")
+print(adb("shell", "am", "start", "-W", "-n", "com.lostfind.mobile/.MainActivity").decode())
+wait_for("Giriş yap", "android.widget.Button", swipe=True)
 capture("01-giris")
 tap(wait_for(kind="android.widget.EditText"))
 adb("shell", "input", "text", "user1@lostfind.example")
