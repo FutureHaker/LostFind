@@ -245,12 +245,12 @@ class MainActivity : ComponentActivity() {
                 view.setPadding(safe.left, safe.top, safe.right, maxOf(safe.bottom, ime.bottom))
                 insets
             }
-            window.setDecorFitsSystemWindows(false)
-            val appearance = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(appearance, appearance)
         }
         setContentView(root)
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            root.requestApplyInsets()
+        }
         content.requestFocus()
     }
 
