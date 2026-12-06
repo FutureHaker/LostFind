@@ -1,0 +1,59 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+def configFile = file('google-services.json')
+def firebase = configFile.exists() ? new JsonSlurper().parse(configFile) : null
+def client = firebase?.client?.find { it.client_info.android_client_info.package_name == 'com.lostfind.mobile' }
+
+android {
+    namespace 'com.lostfind.mobile'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.lostfind.mobile'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'FIREBASE_PROJECT', '"' + (firebase?.project_info?.project_id ?: 'demo-lostfind') + '"'
+        buildConfigField 'String', 'FIREBASE_APP', '"' + (client?.client_info?.mobilesdk_app_id ?: '1:123456789012:android:123456abcdef1234') + '"'
+        buildConfigField 'String', 'FIREBASE_KEY', '"' + (client?.api_key?.first()?.current_key ?: 'demo-api-key') + '"'
+        buildConfigField 'String', 'MET_CONTACT', '"' + (providers.gradleProperty('metContact').getOrElse('')) + '"'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    buildTypes {
+        debug {
+            buildConfigField 'boolean', 'EMULATORS', 'true'
+            buildConfigField 'String', 'EMULATOR_HOST', '"' + providers.gradleProperty('emulatorHost').getOrElse('10.0.2.2') + '"'
+        }
+        release {
+            buildConfigField 'boolean', 'EMULATORS', 'false'
+            buildConfigField 'String', 'EMULATOR_HOST', '""'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:34.0.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-functions'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+}

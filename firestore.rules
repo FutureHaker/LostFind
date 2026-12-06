@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    function account() {
+      return get(/databases/$(db)/documents/users/$(me())).data;
+    }
+    function active() {
+      return signedIn() && account().status == 'ACTIVE';
+    }
+    function admin() {
+      return active() && account().role == 'ADMIN';
+    }
+    function validText(value, size) {
+      return value is string && value.size() > 0 && value.size() <= size;
+    }
+    function validPost(post) {
+      return validText(post.title, 100) && validText(post.description, 1400)
+        && validText(post.place, 160) && post.type in ['LOST', 'FOUND']
+        && post.lat is number && post.lat >= -90 && post.lat <= 90
+        && post.lon is number && post.lon >= -180 && post.lon <= 180
+        && post.photo is string && post.photo.size() <= 220000;
+    }
+    function validProduct(product) {
+      return validText(product.name, 100) && validText(product.description, 1400)
+        && product.price is int && product.price > 0 && product.price <= 100000000
+        && product.stock is int && product.stock >= 0 && product.stock <= 10000
+        && product.available is bool && (!product.available || product.stock > 0)
+        && product.photo is string && product.photo.size() <= 220000;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (uid == me() || admin());
+      allow create: if signedIn() && uid == me()
+        && !exists(/databases/$(db)/documents/removedAccounts/$(uid))
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status'])
+        && validText(request.resource.data.name, 100)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'USER'
+        && request.resource.data.status == 'ACTIVE';
+      allow update: if signedIn() && uid == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email'])
+        && validText(request.resource.data.name, 100)
+        && request.resource.data.email == request.auth.token.email;
+    }
+
+    match /posts/{id} {
+      allow read: if active();
+      allow create: if active() && request.resource.data.owner == me()
+        && request.resource.data.status == 'OPEN' && request.resource.data.claim == ''
+        && request.resource.data.created == request.time
+        && request.resource.data.keys().hasOnly(['title', 'description', 'place', 'type', 'lat', 'lon', 'photo', 'owner', 'status', 'created', 'claim'])
+        && validPost(request.resource.data);
+      allow update: if active() && resource.data.owner == me() && resource.data.claim == ''
+        && resource.data.status == 'OPEN' && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['title', 'description', 'place', 'lat', 'lon', 'photo', 'status'])
+        && request.resource.data.status in ['OPEN', 'RETURNED'] && validPost(request.resource.data);
+      allow delete: if active() && resource.data.claim == '' && (admin() || resource.data.owner == me());
+    }
+
+    match /claims/{id} {
+      allow read: if active() && (resource.data.claimant == me() || resource.data.finder == me());
+    }
+    match /handoffCodes/{id} {
+      allow get: if active() && resource.data.claimant == me();
+    }
+
+    match /chats/{id} {
+      allow read: if active() && me() in resource.data.members;
+      match /messages/{msg} {
+        function member() {
+          return active() && me() in get(/databases/$(db)/documents/chats/$(id)).data.members;
+        }
+        allow read: if member();
+        allow create: if member()
+          && !get(/databases/$(db)/documents/chats/$(id)).data.get('closed', false)
+          && request.resource.data.sender == me()
+          && validText(request.resource.data.text, 1500)
+          && request.resource.data.created == request.time
+          && request.resource.data.keys().hasOnly(['sender', 'text', 'created']);
+      }
+    }
+
+    match /products/{id} {
+      allow read: if admin() || (active() && resource.data.available == true);
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['name', 'description', 'stock', 'price', 'photo', 'available'])
+        && validProduct(request.resource.data);
+      allow delete: if admin();
+    }
+    match /orders/{id} {
+      allow read: if admin() || (active() && resource.data.buyer == me());
+      allow update: if admin() && resource.data.status == 'PENDING' && request.resource.data.status == 'APPROVED'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approved'])
+        && request.resource.data.approved == request.time;
+    }
+  }
+}
