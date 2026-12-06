@@ -1,11 +1,12 @@
 <resources>
-    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="LostFindBase" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:colorAccent">#1D5947</item>
         <item name="android:windowBackground">#F5F6F1</item>
         <item name="android:statusBarColor">#F5F6F1</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+    <style name="AppTheme" parent="LostFindBase">
+        <item name="android:navigationBarColor">#154033</item>
     </style>
 </resources>
