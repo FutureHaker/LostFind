@@ -77,6 +77,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         english = getPreferences(MODE_PRIVATE).getBoolean("english", false)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { back?.invoke() ?: finish() }
+        }
         if (uid.isEmpty()) login() else session()
     }
 

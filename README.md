@@ -10,10 +10,10 @@ Proje klasöründe şu komutları çalıştırın.
 
 ```powershell
 npm --prefix functions ci
-firebase emulators:start --project demo-lostfind
+firebase emulators:start --project demo-lostfind --import ./firebase-export
 ```
 
-Başka bir terminalden, ilk kullanımda demo verisini yazın.
+Arşivde 11 demo hesap, 10 ilan ve 10 ürün bulunur. İçe aktarma olmadan boş bir emülatörle başladıysanız örnek veriyi başka bir terminalden hazırlayabilirsiniz.
 
 ```powershell
 $env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"
