@@ -22,7 +22,8 @@ def wait_for(label=None, kind=None, index=0, swipe=False):
     while time.monotonic() < until:
         try:
             matches = [node for node in screen().iter("node")
-                       if (label is None or label in (node.get("text"), node.get("content-desc")))
+                       if (label is None or label == node.get("text") or
+                           label in node.get("content-desc", "").split(", "))
                        and (kind is None or node.get("class") == kind)]
         except (subprocess.SubprocessError, ET.ParseError):
             matches = []
@@ -57,7 +58,7 @@ adb("shell", "input", "text", "LostFindDemo26")
 adb("shell", "input", "keyevent", "4")
 tap(wait_for("Giriş yap", "android.widget.Button"))
 wait_for("Kayıp ve bulunan eşyalar")
-wait_for("Siyah kartlık", swipe=True)
+wait_for("Yeşil su matarası")
 capture("02-ilanlar")
 tap(wait_for("Mağaza"))
 wait_for("Sepet (0)", "android.widget.Button")

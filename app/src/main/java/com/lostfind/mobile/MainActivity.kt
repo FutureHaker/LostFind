@@ -1,6 +1,5 @@
 package com.lostfind.mobile
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -27,6 +26,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -47,7 +48,7 @@ import java.util.Locale
 data class CartLine(val id: String, val name: String, val price: Long, val stock: Long, val quantity: Int = 1)
 
 @Suppress("DEPRECATION")
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     internal val auth by lazy { FirebaseAuth.getInstance() }
     internal val db by lazy { FirebaseFirestore.getInstance() }
     internal val functions by lazy { FirebaseFunctions.getInstance() }
@@ -77,11 +78,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         english = getPreferences(MODE_PRIVATE).getBoolean("english", false)
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
-            ) { back?.invoke() ?: finish() }
-        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                back?.invoke() ?: finish()
+            }
+        })
         if (uid.isEmpty()) login() else session()
     }
 
@@ -89,11 +90,6 @@ class MainActivity : Activity() {
         listener?.remove()
         scope.cancel()
         super.onDestroy()
-    }
-
-    override fun onBackPressed() {
-        val action = back
-        if (action == null) super.onBackPressed() else action()
     }
 
     internal fun tr(turkish: String, en: String) = if (english) en else turkish

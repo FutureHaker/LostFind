@@ -22,7 +22,8 @@ android {
         buildConfigField 'String', 'FIREBASE_PROJECT', '"' + (firebase?.project_info?.project_id ?: 'demo-lostfind') + '"'
         buildConfigField 'String', 'FIREBASE_APP', '"' + (client?.client_info?.mobilesdk_app_id ?: '1:123456789012:android:123456abcdef1234') + '"'
         buildConfigField 'String', 'FIREBASE_KEY', '"' + (client?.api_key?.first()?.current_key ?: 'demo-api-key') + '"'
-        buildConfigField 'String', 'MET_CONTACT', '"' + (providers.gradleProperty('metContact').getOrElse('')) + '"'
+        buildConfigField 'String', 'MET_CONTACT', '"' + providers.gradleProperty('metContact')
+            .getOrElse('https://github.com/FutureHaker/LostFind') + '"'
     }
     buildFeatures {
         buildConfig true
@@ -50,6 +51,7 @@ kotlin {
 }
 
 dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
     implementation platform('com.google.firebase:firebase-bom:34.0.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
