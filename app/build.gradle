@@ -21,7 +21,7 @@ android {
         versionName '1.0'
         buildConfigField 'String', 'FIREBASE_PROJECT', '"' + (firebase?.project_info?.project_id ?: 'demo-lostfind') + '"'
         buildConfigField 'String', 'FIREBASE_APP', '"' + (client?.client_info?.mobilesdk_app_id ?: '1:123456789012:android:123456abcdef1234') + '"'
-        buildConfigField 'String', 'FIREBASE_KEY', '"' + (client?.api_key?.first()?.current_key ?: 'demo-api-key') + '"'
+        buildConfigField 'String', 'FIREBASE_KEY', '"' + (client?.api_key?.first()?.current_key ?: 'AIzaSy000000000000000000000000000000000') + '"'
         buildConfigField 'String', 'MET_CONTACT', '"' + providers.gradleProperty('metContact')
             .getOrElse('https://github.com/FutureHaker/LostFind') + '"'
     }
